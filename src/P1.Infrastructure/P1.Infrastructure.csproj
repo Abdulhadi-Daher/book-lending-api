@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Infrastructure layer: EF Core DbContext, entity configurations, migrations, repositories. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\P1.Application\P1.Application.csproj" />
+  </ItemGroup>
+
+</Project>

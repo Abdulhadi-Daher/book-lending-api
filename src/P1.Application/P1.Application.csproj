@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Application layer: DTOs, service interfaces and implementations, persistence abstractions. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\P1.Domain\P1.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

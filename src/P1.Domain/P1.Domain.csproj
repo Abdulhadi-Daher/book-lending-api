@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Domain layer: entities, enums, lending policy and domain exceptions.
+    Deliberately has zero package and project references - nothing here knows
+    about EF Core, ASP.NET Core or any other framework.
+  -->
+
+</Project>

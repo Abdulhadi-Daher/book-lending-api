@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Presentation layer: controllers, DI composition root, middleware, OpenAPI. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\P1.Application\P1.Application.csproj" />
+    <ProjectReference Include="..\P1.Infrastructure\P1.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

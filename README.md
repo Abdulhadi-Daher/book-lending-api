@@ -1,0 +1,35 @@
+# P1 - Book Lending API
+
+A book lending REST API built with ASP.NET Core and EF Core. Members borrow books, books
+come back, and the interesting part is the rules in between: a book that is already on loan
+cannot be borrowed again, members are capped at a fixed number of active loans, and every
+loan carries a due date that turns into an overdue calculation.
+
+## Stack
+
+- C# / ASP.NET Core Web API (.NET 10)
+- EF Core 10, code-first with migrations, against SQL Server LocalDB
+- FluentValidation for request validation
+- Swagger / OpenAPI for the interactive docs
+- xUnit for unit and integration tests
+
+## Layout
+
+| Project | Responsibility |
+| --- | --- |
+| `src/P1.Domain` | Entities (`Book`, `Member`, `Loan`), lending policy, domain exceptions. No dependencies. |
+| `src/P1.Application` | DTOs, service interfaces and implementations, persistence abstractions. |
+| `src/P1.Infrastructure` | EF Core `DbContext`, entity configurations, migrations, repositories. |
+| `src/P1.Api` | Controllers, DI composition root, middleware, OpenAPI. |
+| `tests/P1.Tests` | Unit tests over the services, integration tests over the HTTP surface. |
+
+Dependencies point inwards: `Api -> Application -> Domain` and `Infrastructure -> Application -> Domain`.
+The API project references Infrastructure only as the composition root, so the application layer
+never depends on EF Core.
+
+## Running it
+
+```bash
+dotnet build
+dotnet run --project src/P1.Api
+```
