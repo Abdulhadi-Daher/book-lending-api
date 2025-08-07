@@ -3,6 +3,10 @@
   <!-- Infrastructure layer: EF Core DbContext, entity configurations, migrations, repositories. -->
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\P1.Application\P1.Application.csproj" />
   </ItemGroup>
 
