@@ -27,6 +27,23 @@ Dependencies point inwards: `Api -> Application -> Domain` and `Infrastructure -
 The API project references Infrastructure only as the composition root, so the application layer
 never depends on EF Core.
 
+## Database
+
+Code-first against SQL Server LocalDB. `dotnet-ef` is pinned as a local tool, so a fresh clone
+only needs `dotnet tool restore`.
+
+Migrations live in `src/P1.Infrastructure/Persistence/Migrations` and are driven through the
+Infrastructure project, which carries a design-time context factory. That keeps the EF Core
+design-time package out of the API project entirely:
+
+```bash
+dotnet tool restore
+dotnet ef database update -p src/P1.Infrastructure -s src/P1.Infrastructure
+dotnet ef migrations add <Name> -p src/P1.Infrastructure -s src/P1.Infrastructure -o Persistence/Migrations
+```
+
+Set `P1_MIGRATIONS_CONNECTION` to point the tooling at a database other than the LocalDB default.
+
 ## Running it
 
 ```bash
