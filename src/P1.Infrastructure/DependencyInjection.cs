@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using P1.Application.Abstractions;
 using P1.Infrastructure.Persistence;
+using P1.Infrastructure.Persistence.Repositories;
+using P1.Infrastructure.Time;
 
 namespace P1.Infrastructure;
 
@@ -20,6 +23,15 @@ public static class DependencyInjection
 
         services.AddDbContext<LibraryDbContext>(options =>
             options.UseSqlServer(connectionString, sql => sql.MigrationsAssembly(typeof(DependencyInjection).Assembly.FullName)));
+
+        // The context is the unit of work; asking for either resolves the same scoped instance.
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<LibraryDbContext>());
+
+        services.AddScoped<IBookRepository, BookRepository>();
+        services.AddScoped<IMemberRepository, MemberRepository>();
+        services.AddScoped<ILoanRepository, LoanRepository>();
+
+        services.AddSingleton<IClock, SystemClock>();
 
         return services;
     }

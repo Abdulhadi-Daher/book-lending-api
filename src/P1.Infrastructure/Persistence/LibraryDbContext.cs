@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using P1.Application.Abstractions;
 using P1.Domain.Entities;
 using P1.Infrastructure.Persistence.Converters;
 
@@ -7,8 +8,11 @@ namespace P1.Infrastructure.Persistence;
 /// <summary>
 /// The lending database. Mapping lives in <see cref="IEntityTypeConfiguration{TEntity}"/> classes
 /// alongside this file rather than in <c>OnModelCreating</c>, so each table's rules stay together.
+///
+/// <para>It doubles as the unit of work: the repositories stage changes on this context, and
+/// <see cref="DbContext.SaveChangesAsync(CancellationToken)"/> is what commits them.</para>
 /// </summary>
-public class LibraryDbContext : DbContext
+public class LibraryDbContext : DbContext, IUnitOfWork
 {
     public LibraryDbContext(DbContextOptions<LibraryDbContext> options)
         : base(options)
