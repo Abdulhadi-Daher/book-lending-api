@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using P1.Application;
 using P1.Application.Abstractions;
 using P1.Infrastructure;
 using P1.Infrastructure.Persistence;
@@ -9,6 +10,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
 builder.Services.AddControllers();
+builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 
 var app = builder.Build();

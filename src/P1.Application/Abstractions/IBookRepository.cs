@@ -1,3 +1,5 @@
+using P1.Application.Books;
+using P1.Application.Common;
 using P1.Domain.Entities;
 
 namespace P1.Application.Abstractions;
@@ -16,6 +18,12 @@ public interface IBookRepository
     /// </param>
     /// <param name="cancellationToken">Cancels the query.</param>
     Task<bool> IsbnExistsAsync(string isbn, int? excludingBookId = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// One page of the catalogue, each book carried together with its open loan
+    /// due date so availability costs nothing extra.
+    /// </summary>
+    Task<PagedResult<BookWithAvailability>> SearchAsync(BookQuery query, CancellationToken cancellationToken = default);
 
     void Add(Book book);
 

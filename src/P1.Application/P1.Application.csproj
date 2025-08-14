@@ -3,6 +3,11 @@
   <!-- Application layer: DTOs, service interfaces and implementations, persistence abstractions. -->
 
   <ItemGroup>
+    <!-- Only for the AddApplication registration extension; no framework beyond the container. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\P1.Domain\P1.Domain.csproj" />
   </ItemGroup>
 

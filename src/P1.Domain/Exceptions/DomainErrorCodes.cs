@@ -8,6 +8,7 @@ public static class DomainErrorCodes
 {
     public const string BookAlreadyOnLoan = "book_already_on_loan";
     public const string BookOnLoanCannotBeDeleted = "book_on_loan_cannot_be_deleted";
+    public const string BookHasLoanHistory = "book_has_loan_history";
     public const string DuplicateIsbn = "duplicate_isbn";
     public const string DuplicateEmail = "duplicate_email";
     public const string MemberInactive = "member_inactive";
