@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using P1.Application;
 using P1.Application.Abstractions;
+using P1.Domain.Options;
 using P1.Infrastructure;
 using P1.Infrastructure.Persistence;
 
@@ -12,6 +13,15 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddControllers();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
+
+// The lending policy is configuration, and a nonsensical policy should stop the app at startup
+// rather than produce strange loans later.
+builder.Services.AddOptions<LendingOptions>()
+    .Bind(builder.Configuration.GetSection(LendingOptions.SectionName))
+    .Validate(o => o.MaxActiveLoansPerMember > 0, "Lending:MaxActiveLoansPerMember must be greater than zero.")
+    .Validate(o => o.LoanPeriodDays > 0, "Lending:LoanPeriodDays must be greater than zero.")
+    .Validate(o => o.MaxRenewals >= 0, "Lending:MaxRenewals cannot be negative.")
+    .ValidateOnStart();
 
 var app = builder.Build();
 

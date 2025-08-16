@@ -1,4 +1,5 @@
 using P1.Application.Books;
+using P1.Application.Members;
 
 namespace P1.Application.Common;
 
@@ -21,6 +22,12 @@ public static class QueryNormalisation
          });
 
     public static BookQuery Normalise(this BookQuery query)
+    {
+        var (page, pageSize) = Clamp(query.Page, query.PageSize);
+        return query with { Page = page, PageSize = pageSize };
+    }
+
+    public static MemberQuery Normalise(this MemberQuery query)
     {
         var (page, pageSize) = Clamp(query.Page, query.PageSize);
         return query with { Page = page, PageSize = pageSize };

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using P1.Application.Books;
+using P1.Application.Members;
 
 namespace P1.Application;
 
@@ -9,6 +10,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<IBookService, BookService>();
+        services.AddScoped<IMemberService, MemberService>();
 
         return services;
     }

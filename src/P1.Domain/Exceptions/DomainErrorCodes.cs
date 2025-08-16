@@ -14,6 +14,7 @@ public static class DomainErrorCodes
     public const string MemberInactive = "member_inactive";
     public const string MemberHasOverdueLoan = "member_has_overdue_loan";
     public const string MemberHasActiveLoans = "member_has_active_loans";
+    public const string MemberHasLoanHistory = "member_has_loan_history";
     public const string LoanLimitReached = "loan_limit_reached";
     public const string LoanAlreadyReturned = "loan_already_returned";
     public const string OverdueLoanCannotBeRenewed = "overdue_loan_cannot_be_renewed";

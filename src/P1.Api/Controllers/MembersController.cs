@@ -1,0 +1,92 @@
+using Microsoft.AspNetCore.Mvc;
+using P1.Application.Common;
+using P1.Application.Members;
+
+namespace P1.Api.Controllers;
+
+/// <summary>Library membership.</summary>
+[ApiController]
+[Route("api/members")]
+[Produces("application/json")]
+public sealed class MembersController : ControllerBase
+{
+    private readonly IMemberService _members;
+
+    public MembersController(IMemberService members) => _members = members;
+
+    /// <summary>Searches the membership list.</summary>
+    /// <param name="query">Search term, active-only filter and paging.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    [HttpGet]
+    public async Task<ActionResult<PagedResult<MemberDto>>> Search(
+        [FromQuery] MemberQuery query,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _members.SearchAsync(query, cancellationToken));
+    }
+
+    /// <summary>Returns one member and a summary of their borrowing.</summary>
+    /// <param name="id">Member identifier.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<MemberDetailDto>> GetById(int id, CancellationToken cancellationToken)
+    {
+        return Ok(await _members.GetByIdAsync(id, cancellationToken));
+    }
+
+    /// <summary>Issues a library card.</summary>
+    /// <param name="request">The new member.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    [HttpPost]
+    public async Task<ActionResult<MemberDto>> Create(
+        [FromBody] CreateMemberRequest request,
+        CancellationToken cancellationToken)
+    {
+        var member = await _members.CreateAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(GetById), new { id = member.Id }, member);
+    }
+
+    /// <summary>Updates a member's details.</summary>
+    /// <param name="id">Member identifier.</param>
+    /// <param name="request">The new details.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(
+        int id,
+        [FromBody] UpdateMemberRequest request,
+        CancellationToken cancellationToken)
+    {
+        await _members.UpdateAsync(id, request, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Suspends borrowing rights. Requires that the member has nothing out.</summary>
+    /// <param name="id">Member identifier.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    [HttpPost("{id:int}/deactivate")]
+    public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken)
+    {
+        await _members.DeactivateAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Restores borrowing rights.</summary>
+    /// <param name="id">Member identifier.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    [HttpPost("{id:int}/reactivate")]
+    public async Task<IActionResult> Reactivate(int id, CancellationToken cancellationToken)
+    {
+        await _members.ReactivateAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Deletes a member who has never borrowed anything.</summary>
+    /// <param name="id">Member identifier.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        await _members.DeleteAsync(id, cancellationToken);
+        return NoContent();
+    }
+}
