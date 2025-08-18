@@ -1,0 +1,96 @@
+using Microsoft.Extensions.Options;
+using P1.Application.Abstractions;
+using P1.Domain.Entities;
+using P1.Domain.Exceptions;
+using P1.Domain.Options;
+
+namespace P1.Application.Loans;
+
+/// <summary>
+/// Where the lending rules live. The controller does no checking of its own and the entities only
+/// guard their own state; deciding whether a particular member may take a particular book is a
+/// question about several records at once, so it is answered here.
+/// </summary>
+public sealed class LoanService : ILoanService
+{
+    private readonly ILoanRepository _loans;
+    private readonly IBookRepository _books;
+    private readonly IMemberRepository _members;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IClock _clock;
+    private readonly LendingOptions _lending;
+
+    public LoanService(
+        ILoanRepository loans,
+        IBookRepository books,
+        IMemberRepository members,
+        IUnitOfWork unitOfWork,
+        IClock clock,
+        IOptions<LendingOptions> lending)
+    {
+        _loans = loans;
+        _books = books;
+        _members = members;
+        _unitOfWork = unitOfWork;
+        _clock = clock;
+        _lending = lending.Value;
+    }
+
+    public async Task<LoanDto> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var loan = await _loans.GetByIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException(nameof(Loan), id);
+
+        return loan.ToDto(_clock.UtcNow);
+    }
+
+    public async Task<LoanDto> BorrowAsync(BorrowBookRequest request, CancellationToken cancellationToken = default)
+    {
+        var now = _clock.UtcNow;
+
+        var book = await _books.GetByIdAsync(request.BookId, cancellationToken)
+            ?? throw new NotFoundException(nameof(Book), request.BookId);
+
+        var member = await _members.GetByIdAsync(request.MemberId, cancellationToken)
+            ?? throw new NotFoundException(nameof(Member), request.MemberId);
+
+        // Checked in the order a librarian would: is this card any good, is the book even here,
+        // is this person allowed another one, and have they got something they should have brought
+        // back already.
+        if (!member.IsActive)
+        {
+            throw new BusinessRuleViolationException(
+                DomainErrorCodes.MemberInactive,
+                $"{member.FullName} has a deactivated membership and cannot borrow.");
+        }
+
+        if (await _loans.GetActiveLoanForBookAsync(book.Id, cancellationToken) is not null)
+        {
+            throw new BusinessRuleViolationException(
+                DomainErrorCodes.BookAlreadyOnLoan,
+                $"{book.Title} is already on loan and cannot be borrowed until it is returned.");
+        }
+
+        var activeLoans = await _loans.CountActiveLoansAsync(member.Id, cancellationToken);
+        if (activeLoans >= _lending.MaxActiveLoansPerMember)
+        {
+            throw new BusinessRuleViolationException(
+                DomainErrorCodes.LoanLimitReached,
+                $"{member.FullName} already has {activeLoans} book(s) out, which is the limit of {_lending.MaxActiveLoansPerMember}.");
+        }
+
+        if (await _loans.HasOverdueLoansAsync(member.Id, now, cancellationToken))
+        {
+            throw new BusinessRuleViolationException(
+                DomainErrorCodes.MemberHasOverdueLoan,
+                $"{member.FullName} is holding an overdue book and cannot borrow again until it is returned.");
+        }
+
+        var loan = Loan.Start(book, member, now, _lending.LoanPeriodDays);
+
+        _loans.Add(loan);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return loan.ToDto(now);
+    }
+}
