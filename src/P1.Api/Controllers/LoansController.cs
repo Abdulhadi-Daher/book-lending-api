@@ -33,4 +33,22 @@ public sealed class LoansController : ControllerBase
         var loan = await _loans.BorrowAsync(request, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = loan.Id }, loan);
     }
+
+    /// <summary>Takes a book back. The response says how late it was, if it was.</summary>
+    /// <param name="id">Loan identifier.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    [HttpPost("{id:int}/return")]
+    public async Task<ActionResult<LoanDto>> Return(int id, CancellationToken cancellationToken)
+    {
+        return Ok(await _loans.ReturnAsync(id, cancellationToken));
+    }
+
+    /// <summary>Extends a loan by another lending period.</summary>
+    /// <param name="id">Loan identifier.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    [HttpPost("{id:int}/renew")]
+    public async Task<ActionResult<LoanDto>> Renew(int id, CancellationToken cancellationToken)
+    {
+        return Ok(await _loans.RenewAsync(id, cancellationToken));
+    }
 }

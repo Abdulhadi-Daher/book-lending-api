@@ -93,4 +93,34 @@ public sealed class LoanService : ILoanService
 
         return loan.ToDto(now);
     }
+
+    public async Task<LoanDto> ReturnAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var now = _clock.UtcNow;
+
+        var loan = await _loans.GetByIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException(nameof(Loan), id);
+
+        // Returning twice is the entity's own business - closing a closed loan is a question about
+        // one record, so Loan guards it and this method just carries the answer out.
+        loan.Return(now);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return loan.ToDto(now);
+    }
+
+    public async Task<LoanDto> RenewAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var now = _clock.UtcNow;
+
+        var loan = await _loans.GetByIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException(nameof(Loan), id);
+
+        loan.Renew(now, _lending.LoanPeriodDays, _lending.MaxRenewals);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return loan.ToDto(now);
+    }
 }

@@ -19,4 +19,24 @@ public interface ILoanService
     /// cap, or they are holding something overdue.
     /// </exception>
     Task<LoanDto> BorrowAsync(BorrowBookRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes a book back. The returned loan carries how late it was, if it was.
+    /// </summary>
+    /// <param name="id">Loan identifier.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="NotFoundException">No loan has this id.</exception>
+    /// <exception cref="BusinessRuleViolationException">The loan was already closed.</exception>
+    Task<LoanDto> ReturnAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Extends a loan by another lending period.
+    /// </summary>
+    /// <param name="id">Loan identifier.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="NotFoundException">No loan has this id.</exception>
+    /// <exception cref="BusinessRuleViolationException">
+    /// The loan is closed, already overdue, or has used up its renewals.
+    /// </exception>
+    Task<LoanDto> RenewAsync(int id, CancellationToken cancellationToken = default);
 }
