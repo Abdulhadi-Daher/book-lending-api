@@ -1,3 +1,5 @@
+using P1.Application.Common;
+using P1.Application.Loans;
 using P1.Domain.Entities;
 
 namespace P1.Application.Abstractions;
@@ -24,6 +26,12 @@ public interface ILoanRepository
 
     /// <summary>Whether this member has ever borrowed anything.</summary>
     Task<bool> HasAnyLoansForMemberAsync(int memberId, CancellationToken cancellationToken = default);
+
+    /// <summary>One page of loans, each with its book and member attached.</summary>
+    /// <param name="query">Filters and paging.</param>
+    /// <param name="asOfUtc">The moment "overdue" is measured against.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    Task<PagedResult<Loan>> SearchAsync(LoanQuery query, DateTime asOfUtc, CancellationToken cancellationToken = default);
 
     void Add(Loan loan);
 }

@@ -1,3 +1,4 @@
+using P1.Application.Common;
 using P1.Domain.Exceptions;
 
 namespace P1.Application.Loans;
@@ -5,6 +6,21 @@ namespace P1.Application.Loans;
 /// <summary>Lending: who may take what off the shelf, and on what terms.</summary>
 public interface ILoanService
 {
+    Task<PagedResult<LoanDto>> SearchAsync(LoanQuery query, CancellationToken cancellationToken = default);
+
+    /// <summary>Every loan that is out and past its due date, soonest due first.</summary>
+    /// <param name="page">1-based page number.</param>
+    /// <param name="pageSize">Items per page.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    Task<PagedResult<LoanDto>> GetOverdueAsync(int page = 1, int pageSize = 20, CancellationToken cancellationToken = default);
+
+    /// <summary>One member's borrowing history.</summary>
+    /// <param name="memberId">Member identifier.</param>
+    /// <param name="query">Filters and paging; the member filter is set for you.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="NotFoundException">No member has this id.</exception>
+    Task<PagedResult<LoanDto>> GetForMemberAsync(int memberId, LoanQuery query, CancellationToken cancellationToken = default);
+
     /// <exception cref="NotFoundException">No loan has this id.</exception>
     Task<LoanDto> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 

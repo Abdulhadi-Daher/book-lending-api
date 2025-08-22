@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using P1.Application.Common;
 using P1.Application.Loans;
 
 namespace P1.Api.Controllers;
@@ -12,6 +13,30 @@ public sealed class LoansController : ControllerBase
     private readonly ILoanService _loans;
 
     public LoansController(ILoanService loans) => _loans = loans;
+
+    /// <summary>Searches loans by status, member or book.</summary>
+    /// <param name="query">Status, member and book filters, and paging.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    [HttpGet]
+    public async Task<ActionResult<PagedResult<LoanDto>>> Search(
+        [FromQuery] LoanQuery query,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _loans.SearchAsync(query, cancellationToken));
+    }
+
+    /// <summary>Every book that is out and past its due date, soonest due first.</summary>
+    /// <param name="page">1-based page number.</param>
+    /// <param name="pageSize">Items per page.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    [HttpGet("overdue")]
+    public async Task<ActionResult<PagedResult<LoanDto>>> Overdue(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        return Ok(await _loans.GetOverdueAsync(page, pageSize, cancellationToken));
+    }
 
     /// <summary>Returns one loan.</summary>
     /// <param name="id">Loan identifier.</param>

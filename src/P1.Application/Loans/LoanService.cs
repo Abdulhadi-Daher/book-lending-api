@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Options;
 using P1.Application.Abstractions;
+using P1.Application.Common;
 using P1.Domain.Entities;
+using P1.Domain.Enums;
 using P1.Domain.Exceptions;
 using P1.Domain.Options;
 
@@ -34,6 +36,29 @@ public sealed class LoanService : ILoanService
         _unitOfWork = unitOfWork;
         _clock = clock;
         _lending = lending.Value;
+    }
+
+    public async Task<PagedResult<LoanDto>> SearchAsync(LoanQuery query, CancellationToken cancellationToken = default)
+    {
+        var now = _clock.UtcNow;
+        var page = await _loans.SearchAsync(query.Normalise(), now, cancellationToken);
+
+        return page.Map(loan => loan.ToDto(now));
+    }
+
+    public Task<PagedResult<LoanDto>> GetOverdueAsync(int page = 1, int pageSize = 20, CancellationToken cancellationToken = default) =>
+        SearchAsync(new LoanQuery(Status: LoanStatus.Overdue, Page: page, PageSize: pageSize), cancellationToken);
+
+    public async Task<PagedResult<LoanDto>> GetForMemberAsync(int memberId, LoanQuery query, CancellationToken cancellationToken = default)
+    {
+        // An unknown member is a 404, not an empty list: the two mean very different things to
+        // whoever is asking.
+        if (await _members.GetByIdAsync(memberId, cancellationToken) is null)
+        {
+            throw new NotFoundException(nameof(Member), memberId);
+        }
+
+        return await SearchAsync(query with { MemberId = memberId }, cancellationToken);
     }
 
     public async Task<LoanDto> GetByIdAsync(int id, CancellationToken cancellationToken = default)

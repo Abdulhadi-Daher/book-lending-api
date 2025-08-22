@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using P1.Application.Common;
+using P1.Application.Loans;
 using P1.Application.Members;
 
 namespace P1.Api.Controllers;
@@ -11,8 +12,13 @@ namespace P1.Api.Controllers;
 public sealed class MembersController : ControllerBase
 {
     private readonly IMemberService _members;
+    private readonly ILoanService _loans;
 
-    public MembersController(IMemberService members) => _members = members;
+    public MembersController(IMemberService members, ILoanService loans)
+    {
+        _members = members;
+        _loans = loans;
+    }
 
     /// <summary>Searches the membership list.</summary>
     /// <param name="query">Search term, active-only filter and paging.</param>
@@ -32,6 +38,19 @@ public sealed class MembersController : ControllerBase
     public async Task<ActionResult<MemberDetailDto>> GetById(int id, CancellationToken cancellationToken)
     {
         return Ok(await _members.GetByIdAsync(id, cancellationToken));
+    }
+
+    /// <summary>Everything this member has borrowed, most pressing first.</summary>
+    /// <param name="id">Member identifier.</param>
+    /// <param name="query">Status filter and paging. The member filter is set from the route.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    [HttpGet("{id:int}/loans")]
+    public async Task<ActionResult<PagedResult<LoanDto>>> GetLoans(
+        int id,
+        [FromQuery] LoanQuery query,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _loans.GetForMemberAsync(id, query, cancellationToken));
     }
 
     /// <summary>Issues a library card.</summary>
