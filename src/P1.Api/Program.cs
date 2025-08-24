@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using P1.Api.Filters;
 using Microsoft.EntityFrameworkCore;
 using P1.Application;
 using P1.Application.Abstractions;
@@ -12,7 +13,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
 // Loan status travels as "Overdue", not as 1.
-builder.Services.AddControllers()
+builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>())
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);

@@ -1,3 +1,4 @@
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using P1.Application.Books;
 using P1.Application.Loans;
@@ -13,6 +14,9 @@ public static class DependencyInjection
         services.AddScoped<IBookService, BookService>();
         services.AddScoped<IMemberService, MemberService>();
         services.AddScoped<ILoanService, LoanService>();
+
+        // Every AbstractValidator in this assembly, so adding a request type is one file.
+        services.AddValidatorsFromAssemblyContaining<IBookService>(ServiceLifetime.Singleton);
 
         return services;
     }
