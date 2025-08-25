@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using P1.Api.Filters;
+using P1.Api.Middleware;
 using Microsoft.EntityFrameworkCore;
 using P1.Application;
 using P1.Application.Abstractions;
@@ -15,6 +16,11 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 // Loan status travels as "Overdue", not as 1.
 builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>())
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// Errors leave as problem details, with a trace id attached so a report can be tied to a log line.
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+    context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier);
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 
@@ -28,6 +34,8 @@ builder.Services.AddOptions<LendingOptions>()
     .ValidateOnStart();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {

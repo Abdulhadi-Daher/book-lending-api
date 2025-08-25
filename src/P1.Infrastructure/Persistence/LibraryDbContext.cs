@@ -25,6 +25,23 @@ public class LibraryDbContext : DbContext, IUnitOfWork
 
     public DbSet<Loan> Loans => Set<Loan>();
 
+    /// <summary>
+    /// Saves, translating a unique index violation into the lending rule it was guarding. See
+    /// <see cref="UniqueIndexViolationTranslator"/> for why the database gets the last word.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the save.</param>
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (UniqueIndexViolationTranslator.Translate(exception) is { } violation)
+        {
+            throw violation;
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
