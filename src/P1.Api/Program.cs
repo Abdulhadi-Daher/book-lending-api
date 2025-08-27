@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using P1.Api.Filters;
 using P1.Api.Middleware;
+using P1.Api.OpenApi;
 using Microsoft.EntityFrameworkCore;
 using P1.Application;
 using P1.Application.Abstractions;
@@ -21,6 +22,8 @@ builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
     context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+builder.Services.AddLibrarySwagger();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 
@@ -47,6 +50,16 @@ if (app.Environment.IsDevelopment())
     await context.Database.MigrateAsync();
     await DbInitializer.SeedAsync(context, clock.UtcNow);
 }
+
+app.UseSwagger();
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Book Lending API v1");
+    options.DocumentTitle = "Book Lending API";
+});
+
+// There is nothing at the root worth serving, and the docs are what a visitor came for.
+app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 
 app.UseHttpsRedirection();
 app.MapControllers();

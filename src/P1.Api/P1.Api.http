@@ -1,0 +1,99 @@
+@host = http://localhost:5199
+
+### Browse the catalogue
+GET {{host}}/api/books?page=1&pageSize=5
+Accept: application/json
+
+### Only what is actually on the shelf
+GET {{host}}/api/books?availableOnly=true
+Accept: application/json
+
+### Search by title, author or ISBN
+GET {{host}}/api/books?search=martin
+Accept: application/json
+
+### Add a book
+# @name createBook
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+  "title": "The Remains of the Day",
+  "author": "Kazuo Ishiguro",
+  "isbn": "978-0-679-73172-6",
+  "publishedYear": 1989,
+  "genre": "Fiction"
+}
+
+@bookId = {{createBook.response.body.id}}
+
+### A mistyped ISBN is rejected on its check digit -> 400
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+  "title": "Nonexistent",
+  "author": "Nobody",
+  "isbn": "978-0-679-73172-9"
+}
+
+### Issue a library card
+# @name createMember
+POST {{host}}/api/members
+Content-Type: application/json
+
+{
+  "fullName": "Sofia Marino",
+  "email": "sofia.marino@example.com"
+}
+
+@memberId = {{createMember.response.body.id}}
+
+### Borrow the book -> 201, due fourteen days out
+# @name borrow
+POST {{host}}/api/loans
+Content-Type: application/json
+
+{
+  "bookId": {{bookId}},
+  "memberId": {{memberId}}
+}
+
+@loanId = {{borrow.response.body.id}}
+
+### Somebody else tries for the same copy -> 409 book_already_on_loan
+POST {{host}}/api/loans
+Content-Type: application/json
+
+{
+  "bookId": {{bookId}},
+  "memberId": 1
+}
+
+### Deleting a book that is out -> 409 book_on_loan_cannot_be_deleted
+DELETE {{host}}/api/books/{{bookId}}
+
+### Extend it -> due date moves another fortnight, renewalCount goes up
+POST {{host}}/api/loans/{{loanId}}/renew
+
+### Hand it back -> status Returned, daysOverdue says how late it was
+POST {{host}}/api/loans/{{loanId}}/return
+
+### Returning it twice -> 409 loan_already_returned
+POST {{host}}/api/loans/{{loanId}}/return
+
+### Everything that is late
+GET {{host}}/api/loans/overdue
+Accept: application/json
+
+### One member's borrowing history
+GET {{host}}/api/members/{{memberId}}/loans
+Accept: application/json
+
+### Loans still out
+GET {{host}}/api/loans?status=Active
+Accept: application/json
+
+### A book that does not exist -> 404
+GET {{host}}/api/books/999999
+Accept: application/json

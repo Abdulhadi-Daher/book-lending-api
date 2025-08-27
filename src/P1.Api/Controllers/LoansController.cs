@@ -8,6 +8,7 @@ namespace P1.Api.Controllers;
 [ApiController]
 [Route("api/loans")]
 [Produces("application/json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
 public sealed class LoansController : ControllerBase
 {
     private readonly ILoanService _loans;
@@ -18,6 +19,7 @@ public sealed class LoansController : ControllerBase
     /// <param name="query">Status, member and book filters, and paging.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     [HttpGet]
+    [ProducesResponseType<PagedResult<LoanDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<LoanDto>>> Search(
         [FromQuery] LoanQuery query,
         CancellationToken cancellationToken)
@@ -30,6 +32,7 @@ public sealed class LoansController : ControllerBase
     /// <param name="pageSize">Items per page.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     [HttpGet("overdue")]
+    [ProducesResponseType<PagedResult<LoanDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<LoanDto>>> Overdue(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
@@ -42,6 +45,8 @@ public sealed class LoansController : ControllerBase
     /// <param name="id">Loan identifier.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     [HttpGet("{id:int}")]
+    [ProducesResponseType<LoanDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<LoanDto>> GetById(int id, CancellationToken cancellationToken)
     {
         return Ok(await _loans.GetByIdAsync(id, cancellationToken));
@@ -51,6 +56,9 @@ public sealed class LoansController : ControllerBase
     /// <param name="request">Which book, which member.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     [HttpPost]
+    [ProducesResponseType<LoanDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<LoanDto>> Borrow(
         [FromBody] BorrowBookRequest request,
         CancellationToken cancellationToken)
@@ -63,6 +71,9 @@ public sealed class LoansController : ControllerBase
     /// <param name="id">Loan identifier.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     [HttpPost("{id:int}/return")]
+    [ProducesResponseType<LoanDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<LoanDto>> Return(int id, CancellationToken cancellationToken)
     {
         return Ok(await _loans.ReturnAsync(id, cancellationToken));
@@ -72,6 +83,9 @@ public sealed class LoansController : ControllerBase
     /// <param name="id">Loan identifier.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     [HttpPost("{id:int}/renew")]
+    [ProducesResponseType<LoanDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<LoanDto>> Renew(int id, CancellationToken cancellationToken)
     {
         return Ok(await _loans.RenewAsync(id, cancellationToken));

@@ -3,6 +3,10 @@
   <!-- Presentation layer: controllers, DI composition root, middleware, OpenAPI. -->
 
   <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\P1.Application\P1.Application.csproj" />
     <ProjectReference Include="..\P1.Infrastructure\P1.Infrastructure.csproj" />
   </ItemGroup>
