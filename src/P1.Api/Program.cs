@@ -65,3 +65,9 @@ app.UseHttpsRedirection();
 app.MapControllers();
 
 await app.RunAsync();
+
+/// <summary>
+/// Named so the integration tests can spin this application up in memory through
+/// WebApplicationFactory. Top-level statements produce an internal Program class otherwise.
+/// </summary>
+public partial class Program;

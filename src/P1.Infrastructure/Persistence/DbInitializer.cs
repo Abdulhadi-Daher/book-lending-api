@@ -31,7 +31,7 @@ public static class DbInitializer
             new Book("The Mythical Man-Month", "Frederick P. Brooks Jr.", "978-0-201-83595-3", utcNow.AddDays(-290), 1975, "Software"),
             new Book("Dune", "Frank Herbert", "978-0-441-01359-3", utcNow.AddDays(-250), 1965, "Science Fiction"),
             new Book("The Left Hand of Darkness", "Ursula K. Le Guin", "978-0-441-47812-5", utcNow.AddDays(-240), 1969, "Science Fiction"),
-            new Book("Piranesi", "Susanna Clarke", "978-1-63557-563-4", utcNow.AddDays(-120), 2020, "Fantasy"),
+            new Book("Piranesi", "Susanna Clarke", "978-1-63557-563-7", utcNow.AddDays(-120), 2020, "Fantasy"),
             new Book("The Song of Achilles", "Madeline Miller", "978-0-06-206062-4", utcNow.AddDays(-110), 2011, "Historical Fiction"),
             new Book("A Short History of Nearly Everything", "Bill Bryson", "978-0-7679-0818-4", utcNow.AddDays(-95), 2003, "Popular Science"),
             new Book("Thinking, Fast and Slow", "Daniel Kahneman", "978-0-374-53355-7", utcNow.AddDays(-80), 2011, "Psychology")
