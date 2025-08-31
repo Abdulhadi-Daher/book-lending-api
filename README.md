@@ -1,13 +1,13 @@
 # P1 - Book Lending API
 
-A book lending REST API built with ASP.NET Core and EF Core. Members borrow books, books come
-back, and the interesting part is the rules in between: a book that is already on loan cannot be
-borrowed again, members are capped at a fixed number of open loans, and every loan carries a due
-date that turns into an overdue calculation.
+A book lending REST API built with ASP.NET Core and EF Core. Members borrow books, books come back,
+and the interesting part is the rules in between: a book that is already on loan cannot be borrowed
+again, members are capped at a fixed number of open loans, and every loan carries a due date that
+turns into an overdue calculation.
 
-The point of the project is the middle layer. Anything can expose a table over HTTP; this one has
-to answer questions like "may this member take this book today" that no single record can answer
-on its own.
+The point of the project is the middle layer. Anything can expose a table over HTTP; this one has to
+answer questions like "may this member take this book today" that no single record can answer on its
+own.
 
 ## Stack
 
@@ -36,14 +36,14 @@ Dependencies point inwards:
    └──► Infrastructure ───┘
 ```
 
-The API references Infrastructure only as the composition root, which is what keeps the
-application layer free of EF Core. `P1.Domain` has no package references whatsoever, so the rules
-of the domain cannot quietly acquire a dependency on a database or a web framework.
+The API references Infrastructure only as the composition root, which is what keeps the application
+layer free of EF Core. `P1.Domain` has no package references whatsoever, so the rules of the domain
+cannot quietly acquire a dependency on a database or a web framework.
 
 ## The domain
 
-Three entities. `Book` and `Member` are records of fact; `Loan` is the one with behaviour, because
-it is the one that can be late.
+Three entities. `Book` and `Member` are records of fact; `Loan` is the one with behaviour, because it
+is the one that can be late.
 
 | Rule | Where it lives | Refusal code |
 | --- | --- | --- |
@@ -59,21 +59,32 @@ it is the one that can be late.
 | A book on loan, or with loan history, cannot be deleted | `BookService` | `book_on_loan_cannot_be_deleted`, `book_has_loan_history` |
 | A member holding books cannot be deactivated | `MemberService` | `member_has_active_loans` |
 
-Rules that are questions about several records at once live in the service layer. Rules that a
-single loan can answer about itself live on the entity. Both kinds surface as
-`BusinessRuleViolationException`, which the API turns into a 409 carrying the code above -
-clients branch on the code, not on the message.
+Where a rule lives is deliberate:
+
+- A question about **several records at once** - may this member borrow, is this book out, are they at
+  the cap - is answered in the **service layer**, because no single entity holds enough to answer it.
+- A question a **single loan can answer about itself** - returning a loan that is already closed,
+  renewing one that is overdue - is answered on the **entity**.
+
+Both kinds surface as `BusinessRuleViolationException` and become a 409 carrying the code above.
+Clients branch on the code, not on the message, so those strings are part of the API contract.
 
 Two things are worth calling out:
 
 - **Overdue counts part days as whole days.** An hour late is a day late, which is how a library
-  charges for it. A returned loan keeps reporting how late it *was*, rather than forgetting once
-  the book is back.
+  charges for it. A returned loan keeps reporting how late it *was*, measured at its return, rather
+  than forgetting once the book is back on the shelf.
 - **The database enforces the central rule too.** `UX_Loans_ActiveBook` is a unique index on
   `Loans(BookId)` filtered to `WHERE ReturnedAtUtc IS NULL`, so a book may have any number of past
-  loans but only one open one. The service check produces the good error message; the index is
-  what holds when two requests arrive at the same instant. A violation is translated back into
-  the same `book_already_on_loan` answer, so both paths look identical from outside.
+  loans but only one open one. The service check produces the good error message; the index is what
+  holds when two requests arrive at the same instant. `UniqueIndexViolationTranslator` turns the
+  resulting SQL error back into the same `book_already_on_loan` domain exception inside
+  `SaveChangesAsync`, so both paths look identical from outside - and SQL Server error numbers never
+  leave the persistence layer.
+
+Time is injected rather than read from the wall clock. `IClock` has one real implementation and one
+fake, which is what makes overdue behaviour testable: a two-week overdue window is a line of setup
+instead of a two-week wait. Everything is stored UTC.
 
 Lending policy is configuration, not constants:
 
@@ -113,9 +124,13 @@ strange loans hours later.
 | `POST` | `/api/loans/{id}/renew` | Extend it |
 | `GET` | `/health` | Liveness, including whether the database answers |
 
-`src/P1.Api/P1.Api.http` walks the whole story end to end - catalogue, card, borrow, a second
-borrow that gets refused, renew, return, return again - and can be run straight from Visual Studio
-or the VS Code REST client.
+Errors come back as problem details with a machine-readable `code` and a `traceId`. Controllers hold
+no try/catch: services throw, and a single `IExceptionHandler` decides what each exception means over
+HTTP.
+
+`src/P1.Api/P1.Api.http` walks the whole story end to end - catalogue, card, borrow, a second borrow
+that gets refused, renew, return, return again - and can be run straight from Visual Studio or the
+VS Code REST client.
 
 ## Running it
 
@@ -134,43 +149,90 @@ one loan in good time, one badly overdue, one already returned late.
 
 ## Database
 
-Code-first, with migrations in `src/P1.Infrastructure/Persistence/Migrations`. `dotnet-ef` is
-pinned as a local tool so everyone runs the same version.
+Code-first, with migrations in `src/P1.Infrastructure/Persistence/Migrations`. `dotnet-ef` is pinned
+as a local tool so everyone runs the same version.
 
-Migrations are driven through the Infrastructure project, which carries a design-time context
-factory. That keeps EF Core's design-time package out of the API project entirely:
+Migrations are driven with **Infrastructure as both the project and the startup project**, which
+works because a design-time context factory lives there. That keeps EF Core's design-time package out
+of the API project entirely - passing `-s src/P1.Api` will fail, by design:
 
 ```bash
 dotnet ef migrations add <Name> -p src/P1.Infrastructure -s src/P1.Infrastructure -o Persistence/Migrations
 dotnet ef database update -p src/P1.Infrastructure -s src/P1.Infrastructure
 ```
 
-Set `P1_MIGRATIONS_CONNECTION` to point the tooling at a database other than the LocalDB default.
+Set `P1_MIGRATIONS_CONNECTION` to point the tooling at a database other than the LocalDB default, and
+`sqllocaldb start MSSQLLocalDB` if the instance is stopped.
 
 Schema notes:
 
-- `Loans` restricts deletes on both foreign keys, so a book or member with history cannot be
-  deleted out from under its loans.
-- `Loan.RowVersion` is a SQL Server `rowversion`, so two librarians checking the same book in at
-  once produce a concurrency conflict rather than a lost update.
-- Timestamps are UTC throughout and round-trip through a value converter that re-attaches
-  `DateTimeKind.Utc`, since `datetime2` does not store it.
+- `Loans` restricts deletes on both foreign keys, so a book or member with history cannot be deleted
+  out from under its loans.
+- `Loan.RowVersion` is a SQL Server `rowversion`, so two librarians checking the same book in at once
+  produce a concurrency conflict rather than a lost update.
+- Timestamps round-trip through a value converter that re-attaches `DateTimeKind.Utc`, since
+  `datetime2` does not store it and the API would otherwise hand clients times with no zone.
 
 ## Tests
 
 ```bash
-dotnet test
+dotnet build P1.slnx
+dotnet test P1.slnx
 ```
 
 79 tests in two halves:
 
-- **Unit tests** over the domain and the services, with the repositories substituted and a
-  `FakeClock` standing in for the calendar. The clock is what makes overdue behaviour testable at
-  all: a two-week overdue window is one line of setup rather than a two-week wait.
-- **Integration tests** that start the whole application in memory and talk to a real LocalDB
-  database (`P1Library_Tests`), dropped and rebuilt from the migrations on each run - so the
-  migrations are under test too. A real database rather than the in-memory provider, because half
-  of what matters here only exists in SQL Server: the filtered unique index, the restricted
-  foreign keys, the rowversion.
+- **Unit tests** over the domain and the services, with the repositories substituted and a `FakeClock`
+  standing in for the calendar. One test per lending rule, and no database in sight.
+- **Integration tests** that start the whole application in memory and talk to a real LocalDB database
+  (`P1Library_Tests`), dropped and rebuilt from the migrations on each run - so the migrations are
+  under test too. A real database rather than the in-memory provider, because half of what matters
+  here only exists in SQL Server: the filtered unique index, the restricted foreign keys, the
+  rowversion. They share one collection and run non-parallel, and the database is emptied before each
+  test.
 
-CI runs the same commands on `windows-latest`, which ships with LocalDB.
+Filters match the fully qualified name:
+
+```bash
+dotnet test P1.slnx --filter "LoanTests"
+dotnet test P1.slnx --filter "ABookCanBeBorrowedAndReturned"
+dotnet test P1.slnx --filter "FullyQualifiedName~P1.Tests.Domain"
+```
+
+CI runs the same build and test commands on `windows-latest`, which ships with LocalDB, so the
+integration tests run there rather than being quietly skipped.
+
+## Conventions
+
+A few of these are enforced by the build rather than by review, so they are worth knowing before the
+first compile error:
+
+- **Central package management.** Versions live in `Directory.Packages.props`; a `PackageReference`
+  in a csproj carries no `Version` attribute, and adding one fails the restore.
+- **Warnings are errors, and XML documentation is generated.** A *partly* documented public method
+  breaks the build (CS1573) - document every parameter or none. Undocumented members are fine; CS1591
+  is suppressed.
+- **`dotnet test` needs the runner opt-in in `global.json`.** xUnit v3 runs on
+  Microsoft.Testing.Platform, which the .NET 10 SDK only uses when `"test": { "runner":
+  "Microsoft.Testing.Platform" }` is present.
+- **Tests pass the xUnit cancellation token.** `Cancellation.Token` goes into anything under test that
+  accepts one; the xUnit1051 analyzer is an error here.
+- **Test ISBNs need valid check digits.** `Isbn.IsValid` verifies the checksum rather than the shape,
+  so an invented ISBN in a test or in seed data is rejected with a 400.
+- **Tests around due dates need margin.** Because part days round up, a loan arranged to be exactly N
+  days overdue flips between N and N+1 depending on how long the arrangement took; the helper backs
+  off an extra hour for this reason.
+
+Two EF Core query shapes are load-bearing and easy to undo by accident:
+
+- **Order and page before projecting.** `BookRepository.SearchAsync` filters, counts, orders,
+  `Skip`/`Take`s, and only then projects into `BookWithAvailability`. Ordering after the projection
+  does not translate.
+- **Share projections as `Expression<Func<...>>`, not method calls.** `MemberRepository.ProjectCounts`
+  hands back an expression so its three subquery counts can be reused by both the list and the detail
+  query; a plain static method called inside `Select` cannot be translated.
+
+Repository interfaces are named after the questions the rules ask - `HasOverdueLoansAsync`,
+`CountActiveLoansAsync` - rather than being a generic `Get`/`Add`/`Update` wrapper over the context.
+`LibraryDbContext` is itself the unit of work, and both interfaces resolve to the same scoped
+instance.
