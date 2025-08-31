@@ -6,6 +6,7 @@
     <!-- Only for the AddApplication registration extension; no framework beyond the container. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <!-- IOptions, so the lending policy arrives as configuration rather than constants. -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Options" />
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />

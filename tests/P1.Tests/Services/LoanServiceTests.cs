@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using P1.Application.Abstractions;
@@ -26,7 +27,7 @@ public class LoanServiceTests
     private readonly Member _member = TestData.Member();
 
     private LoanService CreateService() =>
-        new(_loans, _books, _members, _unitOfWork, _clock, Options.Create(_lending));
+        new(_loans, _books, _members, _unitOfWork, _clock, Options.Create(_lending), NullLogger<LoanService>.Instance);
 
     /// <summary>Sets every repository up to allow the loan, so each test only breaks the one rule it is about.</summary>
     private void ArrangeBorrowableState()

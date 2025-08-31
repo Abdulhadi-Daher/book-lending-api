@@ -3,6 +3,7 @@
   <!-- Presentation layer: controllers, DI composition root, middleware, OpenAPI. -->
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
   </ItemGroup>
 

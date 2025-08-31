@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using P1.Application.Abstractions;
 using P1.Application.Common;
@@ -21,6 +22,7 @@ public sealed class LoanService : ILoanService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IClock _clock;
     private readonly LendingOptions _lending;
+    private readonly ILogger<LoanService> _logger;
 
     public LoanService(
         ILoanRepository loans,
@@ -28,7 +30,8 @@ public sealed class LoanService : ILoanService
         IMemberRepository members,
         IUnitOfWork unitOfWork,
         IClock clock,
-        IOptions<LendingOptions> lending)
+        IOptions<LendingOptions> lending,
+        ILogger<LoanService> logger)
     {
         _loans = loans;
         _books = books;
@@ -36,6 +39,7 @@ public sealed class LoanService : ILoanService
         _unitOfWork = unitOfWork;
         _clock = clock;
         _lending = lending.Value;
+        _logger = logger;
     }
 
     public async Task<PagedResult<LoanDto>> SearchAsync(LoanQuery query, CancellationToken cancellationToken = default)
@@ -116,6 +120,13 @@ public sealed class LoanService : ILoanService
         _loans.Add(loan);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation(
+            "Book {BookId} lent to member {MemberId} as loan {LoanId}, due {DueAtUtc:u}.",
+            book.Id,
+            member.Id,
+            loan.Id,
+            loan.DueAtUtc);
+
         return loan.ToDto(now);
     }
 
@@ -132,6 +143,11 @@ public sealed class LoanService : ILoanService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation(
+            "Loan {LoanId} returned {DaysOverdue} day(s) overdue.",
+            loan.Id,
+            loan.DaysOverdueAt(now));
+
         return loan.ToDto(now);
     }
 
@@ -145,6 +161,12 @@ public sealed class LoanService : ILoanService
         loan.Renew(now, _lending.LoanPeriodDays, _lending.MaxRenewals);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Loan {LoanId} renewed for the {RenewalCount} time, now due {DueAtUtc:u}.",
+            loan.Id,
+            loan.RenewalCount,
+            loan.DueAtUtc);
 
         return loan.ToDto(now);
     }
