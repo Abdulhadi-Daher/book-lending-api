@@ -1,4 +1,4 @@
-# P1 - Book Lending API
+Book Lending API
 
 A book lending REST API built with ASP.NET Core and EF Core. Members borrow books, books come back,
 and the interesting part is the rules in between: a book that is already on loan cannot be borrowed
