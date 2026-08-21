@@ -26,10 +26,10 @@ jobs:
           sqllocaldb info MSSQLLocalDB
 
       - name: Restore
-        run: dotnet restore P1.slnx
+        run: dotnet restore BookLending.slnx
 
       - name: Build
-        run: dotnet build P1.slnx --no-restore --configuration Release
+        run: dotnet build BookLending.slnx --no-restore --configuration Release
 
       - name: Test
-        run: dotnet test P1.slnx --no-build --configuration Release
+        run: dotnet test BookLending.slnx --no-build --configuration Release

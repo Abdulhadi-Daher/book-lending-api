@@ -20,12 +20,12 @@ own.
 ## Layout
 
 ```
-P1.slnx
-├─ src/P1.Domain           entities, lending policy, domain exceptions - no dependencies at all
-├─ src/P1.Application      DTOs, services holding the rules, persistence abstractions, validators
-├─ src/P1.Infrastructure   EF Core DbContext, entity configurations, migrations, repositories
-├─ src/P1.Api              controllers, DI composition root, middleware, OpenAPI
-└─ tests/P1.Tests          unit tests over the services, integration tests over the HTTP surface
+BookLending.slnx
+├─ src/BookLending.Domain           entities, lending policy, domain exceptions - no dependencies at all
+├─ src/BookLending.Application      DTOs, services holding the rules, persistence abstractions, validators
+├─ src/BookLending.Infrastructure   EF Core DbContext, entity configurations, migrations, repositories
+├─ src/BookLending.Api              controllers, DI composition root, middleware, OpenAPI
+└─ tests/BookLending.Tests          unit tests over the services, integration tests over the HTTP surface
 ```
 
 Dependencies point inwards:
@@ -37,7 +37,7 @@ Dependencies point inwards:
 ```
 
 The API references Infrastructure only as the composition root, which is what keeps the application
-layer free of EF Core. `P1.Domain` has no package references whatsoever, so the rules of the domain
+layer free of EF Core. `BookLending.Domain` has no package references whatsoever, so the rules of the domain
 cannot quietly acquire a dependency on a database or a web framework.
 
 ## The domain
@@ -128,7 +128,7 @@ Errors come back as problem details with a machine-readable `code` and a `traceI
 no try/catch: services throw, and a single `IExceptionHandler` decides what each exception means over
 HTTP.
 
-`src/P1.Api/P1.Api.http` walks the whole story end to end - catalogue, card, borrow, a second borrow
+`src/BookLending.Api/BookLending.Api.http` walks the whole story end to end - catalogue, card, borrow, a second borrow
 that gets refused, renew, return, return again - and can be run straight from Visual Studio or the
 VS Code REST client.
 
@@ -138,30 +138,30 @@ Needs the .NET 10 SDK and SQL Server LocalDB (both come with a normal Visual Stu
 
 ```bash
 dotnet tool restore
-dotnet ef database update -p src/P1.Infrastructure -s src/P1.Infrastructure
-dotnet run --project src/P1.Api
+dotnet ef database update -p src/BookLending.Infrastructure -s src/BookLending.Infrastructure
+dotnet run --project src/BookLending.Api
 ```
 
 Then open `https://localhost:7xxx/swagger` - the port is in
-`src/P1.Api/Properties/launchSettings.json`, and the root path redirects there. In Development the
+`src/BookLending.Api/Properties/launchSettings.json`, and the root path redirects there. In Development the
 application migrates the database on startup and seeds a small library: twelve books, four members,
 one loan in good time, one badly overdue, one already returned late.
 
 ## Database
 
-Code-first, with migrations in `src/P1.Infrastructure/Persistence/Migrations`. `dotnet-ef` is pinned
+Code-first, with migrations in `src/BookLending.Infrastructure/Persistence/Migrations`. `dotnet-ef` is pinned
 as a local tool so everyone runs the same version.
 
 Migrations are driven with **Infrastructure as both the project and the startup project**, which
 works because a design-time context factory lives there. That keeps EF Core's design-time package out
-of the API project entirely - passing `-s src/P1.Api` will fail, by design:
+of the API project entirely - passing `-s src/BookLending.Api` will fail, by design:
 
 ```bash
-dotnet ef migrations add <Name> -p src/P1.Infrastructure -s src/P1.Infrastructure -o Persistence/Migrations
-dotnet ef database update -p src/P1.Infrastructure -s src/P1.Infrastructure
+dotnet ef migrations add <Name> -p src/BookLending.Infrastructure -s src/BookLending.Infrastructure -o Persistence/Migrations
+dotnet ef database update -p src/BookLending.Infrastructure -s src/BookLending.Infrastructure
 ```
 
-Set `P1_MIGRATIONS_CONNECTION` to point the tooling at a database other than the LocalDB default, and
+Set `BOOKLENDING_MIGRATIONS_CONNECTION` to point the tooling at a database other than the LocalDB default, and
 `sqllocaldb start MSSQLLocalDB` if the instance is stopped.
 
 Schema notes:
@@ -176,8 +176,8 @@ Schema notes:
 ## Tests
 
 ```bash
-dotnet build P1.slnx
-dotnet test P1.slnx
+dotnet build BookLending.slnx
+dotnet test BookLending.slnx
 ```
 
 79 tests in two halves:
@@ -185,7 +185,7 @@ dotnet test P1.slnx
 - **Unit tests** over the domain and the services, with the repositories substituted and a `FakeClock`
   standing in for the calendar. One test per lending rule, and no database in sight.
 - **Integration tests** that start the whole application in memory and talk to a real LocalDB database
-  (`P1Library_Tests`), dropped and rebuilt from the migrations on each run - so the migrations are
+  (`BookLendingDb_Tests`), dropped and rebuilt from the migrations on each run - so the migrations are
   under test too. A real database rather than the in-memory provider, because half of what matters
   here only exists in SQL Server: the filtered unique index, the restricted foreign keys, the
   rowversion. They share one collection and run non-parallel, and the database is emptied before each
@@ -194,9 +194,9 @@ dotnet test P1.slnx
 Filters match the fully qualified name:
 
 ```bash
-dotnet test P1.slnx --filter "LoanTests"
-dotnet test P1.slnx --filter "ABookCanBeBorrowedAndReturned"
-dotnet test P1.slnx --filter "FullyQualifiedName~P1.Tests.Domain"
+dotnet test BookLending.slnx --filter "LoanTests"
+dotnet test BookLending.slnx --filter "ABookCanBeBorrowedAndReturned"
+dotnet test BookLending.slnx --filter "FullyQualifiedName~BookLending.Tests.Domain"
 ```
 
 CI runs the same build and test commands on `windows-latest`, which ships with LocalDB, so the
